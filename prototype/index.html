@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>鸚鵡游標原型</title>
+<meta name="claude:search" content="互動原型：卡通鸚鵡跟著滑鼠走或飛，點擊時用喙啄向游標，拖曳時用腳抓住游標搬運，靜止時理毛、伸懶腰、把頭埋進背羽睡覺。可選金太陽、黃色月輪、塞內加爾，或三隻一起，會互相理毛、親親、鬥嘴、追逐、擠著睡。桌面寵物、滑鼠游標主題、parrot cursor prototype。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0f5b52;--on:#fff;--panel:#fff;--ink:#17302c;--line:#d5dedb;--accent:#d9480f;--soft:#eef3f1;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--panel:#14211f;--ink:#e9f1ee;--line:#31423e;--accent:#ff8a3d;--soft:#1e2f2b;color-scheme:dark}}
+:root[data-theme=dark]{--panel:#14211f;--ink:#e9f1ee;--line:#31423e;--accent:#ff8a3d;--soft:#1e2f2b;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-columns:minmax(0,1fr) 360px;background:var(--panel);color:var(--ink);font:16px/1.5 "Microsoft JhengHei UI","PingFang TC","Noto Sans TC",system-ui,sans-serif}
+#stage{position:relative;overflow:hidden;background:var(--bg);color:var(--on);cursor:none;touch-action:none;user-select:none}
+#stage header{position:absolute;left:clamp(16px,3vw,40px);top:clamp(16px,3vw,36px);pointer-events:none}
+h1{margin:0;font-size:clamp(28px,3.4vw,44px);line-height:1.1;font-weight:700}
+#stage ul{margin:12px 0 0;padding:0;list-style:none}
+aside{display:flex;flex-direction:column;gap:12px;padding:16px 20px;overflow:auto}
+section{display:flex;flex-direction:column;gap:12px}section[hidden]{display:none}section p{margin:0}
+#scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+button{min-height:52px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:inherit;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}button:active{background:var(--accent);color:#fff}button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#table{position:relative;height:236px;flex:none;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);cursor:grab;touch-action:none}
+#table:active{cursor:grabbing}
+fieldset{margin:0;padding:0;border:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
+legend,label{padding:0;font-size:15px}
+legend{margin-bottom:6px}
+label.pick{position:relative;display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--soft);cursor:pointer}
+label.pick:has(:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+label.pick:has(:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+label.check{display:flex;align-items:center;gap:10px;min-height:32px;cursor:pointer}label.check input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+#hear{min-height:44px}
+label.pick input{position:absolute;opacity:0;pointer-events:none}
+.range{display:grid;grid-template-columns:1fr auto;align-items:center}
+.range input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--accent)}
+output{font-variant-numeric:tabular-nums}
+#error{position:absolute;inset:auto 0 0;margin:0;padding:16px;background:#7a1010;color:#fff}
+canvas,.parrot-dot,.parrot-hit,.parrot-z,.parrot-heart,.parrot-feather{position:absolute;left:0;top:0;pointer-events:none}
+#table canvas{left:50%;top:50%;translate:-50% -50%}
+.parrot-dot,.parrot-hit,.parrot-z,.parrot-heart,.parrot-feather{z-index:9000}
+.parrot-dot{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#ff7a1c;border:2px solid #fff;box-shadow:0 0 0 1px #0006}
+.parrot-hit i{position:absolute;width:3px;height:9px;margin:-4px -1px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px #0007;animation:hit .26s ease-out both}
+.parrot-z b{position:absolute;line-height:1;color:#fff;text-shadow:0 0 2px #123,0 0 2px #123,0 0 2px #123,0 0 3px #123;animation:z 2.4s ease-out both}
+.parrot-heart b{position:absolute;line-height:1;color:#ff5d7a;text-shadow:0 0 2px #5a0a1c,0 0 2px #5a0a1c;animation:heart 1.5s ease-out both}
+.parrot-feather b{position:absolute;border-radius:90% 10% 90% 10%;box-shadow:0 0 0 1px #0007;animation:feather 1.3s ease-in-out both}
+@keyframes heart{from{transform:translate(-50%,0) scale(.3);opacity:0}25%{opacity:1;transform:translate(-50%,-.4em) scale(1.1)}to{transform:translate(-30%,-2em) scale(.9);opacity:0}}
+@keyframes feather{from{transform:translate(0,0) rotate(0)}30%{transform:translate(calc(var(--x)*.8),-12px) rotate(120deg)}to{transform:translate(var(--x),var(--y)) rotate(320deg);opacity:0}}
+@keyframes hit{from{transform:rotate(var(--a)) translateY(-9px)}to{transform:rotate(var(--a)) translateY(-24px) scaleY(.2);opacity:0}}
+@keyframes z{from{transform:translate(0,0) scale(.4);opacity:0}25%{opacity:1}to{transform:translate(1.1em,-2.6em) scale(1.15) rotate(12deg);opacity:0}}
+@media(max-width:760px){body{height:auto;grid-template-columns:minmax(0,1fr)}#stage{height:62vh}}
+@media(prefers-reduced-motion:reduce){.parrot-hit{display:none}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <header>
+    <h1 id="name">金太陽</h1>
+    <ul>
+      <li>移動滑鼠：走過來；快速甩遠：飛過去</li>
+      <li>點擊：啄一下</li>
+      <li>按住拖曳：飛起來用腳抓著游標搬運</li>
+      <li>滾輪：跟著點頭</li>
+      <li>停住不動：<span id="idle">理毛、伸懶腰</span>，<span id="wait"></span> 秒後睡著</li>
+    </ul>
+  </header>
+  <p id="error" hidden></p>
+</main>
+<aside>
+  <fieldset id="kinds" style="--n:4"><legend>品種</legend></fieldset>
+  <section id="trio" hidden>
+    <p>讓牠們表演。停住滑鼠時，牠們也會自己開始。</p>
+    <div id="scenes"></div>
+  </section>
+  <section id="solo">
+  <div id="table"><canvas id="turn"></canvas></div>
+  <fieldset id="acts" style="--n:5"><legend>動作</legend></fieldset>
+  <div class="range"><label for="yaw">角度（也可拖曳上圖）</label><output id="yaw-out"></output><input id="yaw" type="range" min="-180" max="180" value="-50"></div>
+  <div class="range"><label for="rate">播放速度</label><output id="rate-out"></output><input id="rate" type="range" min="5" max="100" step="5" value="100"></div>
+  </section>
+  <div class="range"><label for="size">左側鸚鵡大小</label><output id="size-out"></output><input id="size" type="range" min="35" max="180" step="5" value="80"></div>
+  <div class="range"><label for="sleep">靜止多久後睡著</label><output id="sleep-out"></output><input id="sleep" type="range" min="5" max="120" step="5" value="20"></div>
+  <section id="sounds">
+    <label class="check"><input type="checkbox" id="sound" checked>鳥叫聲</label>
+    <label class="check"><input type="checkbox" id="chatty" checked>沒事時也會自己叫幾聲</label>
+    <div class="range"><label for="volume">音量</label><output id="volume-out"></output><input id="volume" type="range" min="5" max="100" step="5" value="50"></div>
+    <button type="button" id="hear">聽聽看</button>
+  </section>
+  <fieldset id="grounds" style="--n:4"><legend>背景</legend></fieldset>
+</aside>
+<script src="bird.js"></script>
+<script src="motion.js"></script>
+<script src="flock.js"></script>
+<script src="view.js"></script>
+<script src="voice.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const picks = (id, name, items) => $(id).insertAdjacentHTML('beforeend', items.map(([value, text], i) =>
+    `<label class="pick"><input type="radio" name="${name}" id="${name}-${i}" value="${value}"${i ? '' : ' checked'}>${text}</label>`).join(''));
+  const chosen = (name) => document.querySelector(`[name=${name}]:checked`).value;
+
+  // 檢視台的動作：t 是選取後經過的秒數
+  const { ACTS, PECK } = Parrot;
+  const loop = (act) => (t) => ({ act, actU: (t % (ACTS[act] + 0.6)) / ACTS[act] });
+  const DEMO = {
+    stand: ['站立', () => ({})],
+    walk: ['走路', (t) => ({ walkAmt: 1, phase: t * 1.9 })],
+    fly: ['飛行', (t) => ({ air: 1, beat: t * 5.2, lift: 20 })],
+    peck: ['啄', (t) => ({ peckT: t % 1.1 })],
+    carry: ['搬運', (t) => ({ carryAmt: 1, beat: t * 5.4, effort: 0.5 - 0.5 * Math.cos(t) })],
+    preen: ['理毛', loop('preen')],
+    stretch: ['伸展', loop('stretch')],
+    ruffle: ['抖毛', loop('ruffle')],
+    dance: ['點頭', (t) => ({ danceAmt: 1, dancePhase: t * 2.4 })],
+    sleep: ['睡覺', (t) => ({ sleepT: t })],
+  };
+  picks('kinds', 'kind', [...Object.entries(Parrot.SPECIES).map(([k, v]) => [k, v.label]), ['trio', '三隻一起']]);
+  const SHOWS = [...Object.entries(Parrot.SCENES).map(([k, v]) => [k, v.label]), ['dance', '波浪點頭'], ['huddle', '擠著睡']];
+  $('scenes').innerHTML = SHOWS.map(([k, label]) => `<button type="button" id="scene-${k}" value="${k}">${label}</button>`).join('');
+  picks('acts', 'act', Object.entries(DEMO).map(([k, v]) => [k, v[0]]));
+  picks('grounds', 'bg', [['#0f5b52,#fff', '深綠'], ['#ffffff,#17302c', '白'], ['#1b1b1d,#fff', '黑'], ['#f6c945,#2b2108', '黃']]);
+
+  const stage = $('stage'), table = $('table');
+  try {
+    const box = stage.getBoundingClientRect();
+    const view = (Parrot.demo = new Parrot.View(stage, { x: box.width * 0.62, y: box.height * 0.64, voice: new Parrot.Voice() }));
+    view.flock.pointer(box.width * 0.52, box.height * 0.66);
+    const turn = new Parrot.Renderer($('turn'));
+    turn.resize(370, Parrot.pixelRatio());
+
+    // 單隻與三隻各記住自己的大小和入睡時間
+    const prefs = { solo: { size: 80, sleep: 20 }, trio: { size: 55, sleep: 40 } };
+    let kind = 'sun', act = 'stand', actT = 0;
+    const read = () => {
+      const [bg, on] = chosen('bg').split(',');
+      document.body.style.setProperty('--bg', bg);
+      document.body.style.setProperty('--on', on);
+      const mode = () => (kind === 'trio' ? 'trio' : 'solo');
+      if (kind !== chosen('kind')) {
+        kind = chosen('kind');
+        $('size').value = prefs[mode()].size;
+        $('sleep').value = prefs[mode()].sleep;
+        view.setCast(kind === 'trio' ? Object.keys(Parrot.SPECIES) : [kind]);
+        $('solo').hidden = kind === 'trio';
+        $('trio').hidden = kind !== 'trio';
+        $('name').textContent = kind === 'trio' ? '三隻一起' : Parrot.SPECIES[kind].label;
+        $('idle').textContent = kind === 'trio' ? '互相理毛、親親、鬥嘴、追逐' : '理毛、伸懶腰';
+      }
+      prefs[mode()] = { size: +$('size').value, sleep: +$('sleep').value };
+      $('yaw-out').value = $('yaw').value + '°';
+      $('rate-out').value = $('rate').value + '%';
+      $('size-out').value = $('size').value + ' px';
+      $('sleep-out').value = $('sleep').value + ' 秒';
+      $('wait').textContent = $('sleep').value;
+      if (act !== chosen('act')) { act = chosen('act'); actT = 0; }
+      view.setSize(+$('size').value);
+      view.setSleepAfter(+$('sleep').value);
+      view.voice.set($('sound').checked, $('chatty').checked, +$('volume').value);
+      $('volume-out').value = $('volume').value + '%';
+      for (const id of ['chatty', 'volume', 'hear']) $(id).disabled = !$('sound').checked;
+    };
+    document.querySelector('aside').addEventListener('input', read);
+    $('scenes').addEventListener('click', (e) => { if (e.target.value) view.flock.request(e.target.value); });
+    $('hear').addEventListener('click', () => { const m = view.flock.members; view.voice.sample(m[Math.floor(Math.random() * m.length)]); });
+    read();
+
+    const at = (e) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    stage.addEventListener('pointermove', (e) => view.flock.pointer(...at(e)));
+    stage.addEventListener('pointerdown', (e) => { if (e.isTrusted) stage.setPointerCapture(e.pointerId); view.flock.press(...at(e)); });
+    for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, () => view.flock.release());
+    stage.addEventListener('wheel', (e) => { e.preventDefault(); view.flock.wheel(); }, { passive: false });
+
+    let grab = null;
+    table.addEventListener('pointerdown', (e) => { grab = { x: e.clientX, yaw: +$('yaw').value }; table.setPointerCapture(e.pointerId); });
+    table.addEventListener('pointermove', (e) => {
+      if (!grab) return;
+      const a = grab.yaw + (e.clientX - grab.x) * 0.9;
+      $('yaw').value = ((((a + 180) % 360) + 360) % 360) - 180;
+      read();
+    });
+    for (const n of ['pointerup', 'pointercancel']) table.addEventListener(n, () => (grab = null));
+
+    let last = performance.now(), t = 0;
+    const tick = (now) => {
+      requestAnimationFrame(tick);
+      const dt = Math.min(0.05, Math.max(0, now - last) / 1000); // 第一格的時間戳可能早於 last
+      last = now;
+      view.frame(dt);
+
+      if (kind === 'trio') return;
+      const sp = Parrot.SPECIES[kind];
+      const step = dt * ($('rate').value / 100), heading = $('yaw').value * Parrot.rad;
+      t += step; actT += step;
+      const pose = Parrot.pose({ t, heading, side: heading < 0 ? 1 : -1, ...DEMO[act][1](actT) }, sp);
+      turn.draw(Parrot.solve(pose, sp), sp);
+    };
+    requestAnimationFrame(tick);
+  } catch (err) {
+    $('error').hidden = false;
+    $('error').textContent = '無法顯示鸚鵡：' + err.message;
+    throw err;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>鸚鵡游標</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<main>
+  <fieldset id="casts"><legend>誰要出場</legend></fieldset>
+  <div class="range"><label for="size">鸚鵡大小</label><output id="size-out"></output><input id="size" type="range" min="35" max="180" step="5"></div>
+  <div class="range"><label for="sleep">靜止多久後睡著</label><output id="sleep-out"></output><input id="sleep" type="range" min="5" max="300" step="5"></div>
+  <div id="sounds">
+    <label class="switch"><input type="checkbox" id="sound"><span><b>鳥叫聲</b><small>點擊、拖曳、滾輪和互動時會叫；睡著或躲起來時安靜</small></span></label>
+    <div id="sound-more">
+      <label class="switch"><input type="checkbox" id="chatty"><span><b>沒事時也會自己叫幾聲</b></span></label>
+      <div class="range"><label for="volume">音量</label><output id="volume-out"></output><input id="volume" type="range" min="5" max="100" step="5"></div>
+      <button type="button" id="hear">聽聽看</button>
+    </div>
+  </div>
+  <div id="switches">
+    <label class="switch"><input type="checkbox" id="dot"><span><b>把滑鼠箭頭換成小圓點</b><small>打字和縮放視窗的游標不變；結束程式就會還原</small></span></label>
+    <label class="switch"><input type="checkbox" id="hide_fullscreen"><span><b>全螢幕時躲起來</b><small>看影片、玩遊戲或簡報時不打擾</small></span></label>
+    <label class="switch"><input type="checkbox" id="autostart"><span><b>登入 Windows 時自動啟動</b></span></label>
+  </div>
+  <p id="contested" role="status" hidden>有別的程式也在換滑鼠游標（例如 Cat Cursor），所以小圓點暫時顯示不出來。關掉那個程式後，小圓點會自動回來。</p>
+  <p id="error" role="alert" hidden></p>
+  <p class="note">關掉這個視窗後，鸚鵡會繼續待著。要暫停或結束，請在工作列右下角的鸚鵡圖示上按右鍵。</p>
+</main>
+<script src="engine/bird.js"></script>
+<script src="engine/motion.js"></script>
+<script src="engine/voice.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

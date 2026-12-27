@@ -1,0 +1,12 @@
+html,body{height:100%;margin:0;overflow:hidden;background:transparent;user-select:none}
+canvas,.parrot-hit,.parrot-z,.parrot-heart,.parrot-feather{position:absolute;left:0;top:0;pointer-events:none}
+.parrot-dot{display:none} /* 圓點由 Windows 當成真正的游標來畫，沒有延遲 */
+.parrot-hit,.parrot-z,.parrot-heart,.parrot-feather{z-index:9000;font-family:"Segoe UI","Microsoft JhengHei UI",sans-serif}
+.parrot-hit i{position:absolute;width:3px;height:9px;margin:-4px -1px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px #0007;animation:hit .26s ease-out both}
+.parrot-z b{position:absolute;line-height:1;color:#fff;text-shadow:0 0 2px #123,0 0 2px #123,0 0 2px #123,0 0 3px #123;animation:z 2.4s ease-out both}
+.parrot-heart b{position:absolute;line-height:1;color:#ff5d7a;text-shadow:0 0 2px #5a0a1c,0 0 2px #5a0a1c;animation:heart 1.5s ease-out both}
+.parrot-feather b{position:absolute;border-radius:90% 10% 90% 10%;box-shadow:0 0 0 1px #0007;animation:feather 1.3s ease-in-out both}
+@keyframes heart{from{transform:translate(-50%,0) scale(.3);opacity:0}25%{opacity:1;transform:translate(-50%,-.4em) scale(1.1)}to{transform:translate(-30%,-2em) scale(.9);opacity:0}}
+@keyframes feather{from{transform:translate(0,0) rotate(0)}30%{transform:translate(calc(var(--x)*.8),-12px) rotate(120deg)}to{transform:translate(var(--x),var(--y)) rotate(320deg);opacity:0}}
+@keyframes hit{from{transform:rotate(var(--a)) translateY(-9px)}to{transform:rotate(var(--a)) translateY(-24px) scaleY(.2);opacity:0}}
+@keyframes z{from{transform:translate(0,0) scale(.4);opacity:0}25%{opacity:1}to{transform:translate(1.1em,-2.6em) scale(1.15) rotate(12deg);opacity:0}}

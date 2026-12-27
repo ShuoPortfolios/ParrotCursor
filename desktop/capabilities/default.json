@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "兩個視窗只需要收事件；其他功能都走自己的指令",
+  "windows": ["overlay", "settings"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}
